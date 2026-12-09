@@ -5,14 +5,19 @@ Extracts hyperparameters using llama.cpp's find_hparam key fallback chains.
 Works for any model format (safetensors, GGUF, pytorch, etc.) — the config.json
 schema is format-agnostic.
 """
-from typing import Dict, List, Optional, Union
 
 # Exact key fallback order from llama.cpp convert_hf_to_gguf.py
 # (see research.md section 12.4 for source line references)
-HPARAM_KEYS: Dict[str, List[str]] = {
+HPARAM_KEYS: dict[str, list[str]] = {
     "block_count": ["n_layers", "num_hidden_layers", "n_layer", "num_layers"],
-    "context_length": ["max_position_embeddings", "n_ctx", "n_positions",
-                        "max_length", "max_sequence_length", "model_max_length"],
+    "context_length": [
+        "max_position_embeddings",
+        "n_ctx",
+        "n_positions",
+        "max_length",
+        "max_sequence_length",
+        "model_max_length",
+    ],
     "embedding_length": ["hidden_size", "n_embd", "dim"],
     "feed_forward_length": ["intermediate_size", "n_inner", "hidden_dim"],
     "attention_head_count": ["num_attention_heads", "n_head", "n_heads"],
@@ -23,7 +28,7 @@ HPARAM_KEYS: Dict[str, List[str]] = {
 }
 
 
-ParsedConfig = Dict[str, Optional[Union[str, int]]]
+ParsedConfig = dict[str, str | int | None]
 
 
 def parse_config(config: dict) -> ParsedConfig:

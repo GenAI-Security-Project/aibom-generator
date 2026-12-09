@@ -16,6 +16,7 @@ Usage:
         [--download-base-url <url>] \
         [--artifact <file> ...]
 """
+
 from __future__ import annotations
 
 import argparse
