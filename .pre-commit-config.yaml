@@ -45,10 +45,15 @@ repos:
         args: ["--config-file=pyproject.toml"]
         additional_dependencies: [types-requests, "pydantic>=2.4"]
 
-  - repo: https://github.com/fpgmaas/deptry
-    rev: "0.25.1"
+  - repo: local
     hooks:
       - id: deptry
+        name: deptry
+        entry: deptry .
+        language: python
+        additional_dependencies: ["deptry==0.25.1"]
+        pass_filenames: false
+        always_run: true
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: v1.24.1
