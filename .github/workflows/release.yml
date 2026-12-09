@@ -12,15 +12,22 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write   # required to create a release and upload assets
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   RELEASE: ${{ github.ref_name }}   # the pushed tag, e.g. v1.0.3
 
 jobs:
   release:
+    name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # required to create a release and upload assets
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
