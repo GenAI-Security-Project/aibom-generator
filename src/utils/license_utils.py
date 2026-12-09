@@ -1,15 +1,15 @@
 """
 License utility functions for normalising and verifying SPDX license IDs.
 """
+
 import logging
-from typing import Optional, Dict
 
 from cyclonedx import spdx as cdx_spdx
 
 logger = logging.getLogger(__name__)
 
 # Common mapping of license names or incomplete IDs to generic URLs or valid SPDX
-LICENSE_URLS: Dict[str, str] = {
+LICENSE_URLS: dict[str, str] = {
     "Apache-2.0": "https://www.apache.org/licenses/LICENSE-2.0.txt",
     "MIT": "https://opensource.org/licenses/MIT",
     "BSD-3-Clause": "https://opensource.org/licenses/BSD-3-Clause",
@@ -30,7 +30,7 @@ LICENSE_URLS: Dict[str, str] = {
 }
 
 # Mapping common variations to valid SPDX IDs.
-LICENSE_MAPPING: Dict[str, str] = {
+LICENSE_MAPPING: dict[str, str] = {
     "apache license 2.0": "Apache-2.0",
     "apache license version 2.0": "Apache-2.0",
     "apache 2.0": "Apache-2.0",
@@ -54,7 +54,8 @@ LICENSE_MAPPING: Dict[str, str] = {
     # Add more as needed
 }
 
-def normalize_license_id(license_id: str) -> Optional[str]:
+
+def normalize_license_id(license_id: str) -> str | None:
     """
     Normalize a license string to a valid SPDX ID if possible.
     Returns None if no clear mapping is found.
@@ -79,17 +80,18 @@ def normalize_license_id(license_id: str) -> Optional[str]:
 
     return None
 
-def get_license_url(license_id: str, fallback: bool = True) -> Optional[str]:
+
+def get_license_url(license_id: str, fallback: bool = True) -> str | None:
     """Get the URL for a license based on its ID.
-       If fallback is False, returns None if not in known list.
+    If fallback is False, returns None if not in known list.
     """
     if license_id in LICENSE_URLS:
         return LICENSE_URLS[license_id]
-    
+
     # Case insensitive fallback
     lower_id = license_id.lower()
     for valid_id, url in LICENSE_URLS.items():
         if valid_id.lower() == lower_id:
             return url
-            
+
     return f"https://spdx.org/licenses/{license_id}.html" if fallback else None

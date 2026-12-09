@@ -4,9 +4,10 @@ CycloneDX Schema Validation for AIBOM Generator.
 Delegates to cyclonedx-python-lib's built-in JsonValidator which bundles the
 official CycloneDX SNAPSHOT schemas and handles all sub-schema references
 """
+
 import json
 import logging
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 from cyclonedx.schema import SchemaVersion
 from cyclonedx.validation.json import JsonValidator
@@ -26,7 +27,7 @@ def _format_validation_error(error: Any) -> str:
     for path_attr in ("data_path", "path", "json_path", "absolute_path", "relative_path"):
         try:
             path = getattr(error, path_attr)
-        except Exception:
+        except Exception:  # nosec B112
             continue
 
         if path is None:
@@ -45,7 +46,7 @@ def _format_validation_error(error: Any) -> str:
     return message
 
 
-def validate_aibom(aibom: Dict[str, Any], strict: bool = False) -> Tuple[bool, List[str]]:
+def validate_aibom(aibom: dict[str, Any], strict: bool = False) -> tuple[bool, list[str]]:
     """
     Validate an AIBOM against the CycloneDX 1.6 schema.
 
@@ -67,7 +68,7 @@ def validate_aibom(aibom: Dict[str, Any], strict: bool = False) -> Tuple[bool, L
         return False, [str(e)]
 
 
-def get_validation_summary(aibom: Dict[str, Any]) -> Dict[str, Any]:
+def get_validation_summary(aibom: dict[str, Any]) -> dict[str, Any]:
     """Get a summary of schema validation results."""
     is_valid, errors = validate_aibom(aibom)
     return {

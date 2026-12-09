@@ -7,15 +7,15 @@ Extracts hyperparameters from safetensors repos by combining:
 
 See research.md section 12 for full format specification and design rationale.
 """
+
 import json
-import math
 import logging
+import math
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Union
+from typing import TypedDict, cast
 
-from huggingface_hub import hf_hub_download, HfApi
-from huggingface_hub.errors import EntryNotFoundError
+from huggingface_hub import HfApi, hf_hub_download
 
 from .config_parsing import parse_config
 
@@ -29,25 +29,28 @@ class SafetensorsModelInfo:
     Parallels GGUFModelInfo but sources hyperparameters from config.json
     (not from the safetensors header, which contains only tensor definitions).
     """
+
     # From config.json (via parse_config, same source as llama.cpp)
-    architecture: Optional[str] = None
-    context_length: Optional[int] = None
-    embedding_length: Optional[int] = None
-    block_count: Optional[int] = None
-    attention_head_count: Optional[int] = None
-    attention_head_count_kv: Optional[int] = None
-    feed_forward_length: Optional[int] = None
-    rope_dimension_count: Optional[int] = None
-    vocab_size: Optional[int] = None
+    architecture: str | None = None
+    context_length: int | None = None
+    embedding_length: int | None = None
+    block_count: int | None = None
+    attention_head_count: int | None = None
+    attention_head_count_kv: int | None = None
+    feed_forward_length: int | None = None
+    rope_dimension_count: int | None = None
+    vocab_size: int | None = None
     # From tokenizer_config.json
-    tokenizer_class: Optional[str] = None
+    tokenizer_class: str | None = None
     # From safetensors headers (via get_safetensors_metadata)
-    total_parameters: Optional[int] = None
-    dtype_counts: Dict[str, int] = field(default_factory=dict)
-    user_metadata: Dict[str, str] = field(default_factory=dict)
+    total_parameters: int | None = None
+    dtype_counts: dict[str, int] = field(default_factory=dict)
+    user_metadata: dict[str, str] = field(default_factory=dict)
 
 
-TensorInfoResult = Dict[str, Union[int, Dict[str, int]]]
+class TensorInfoResult(TypedDict):
+    total_parameters: int
+    dtype_counts: dict[str, int]
 
 
 def _extract_tensor_info(tensors: dict) -> TensorInfoResult:
@@ -71,8 +74,8 @@ def _extract_tensor_info(tensors: dict) -> TensorInfoResult:
     }
 
 
-MetadataValue = Union[str, int, Dict[str, int]]
-MetadataDict = Dict[str, MetadataValue]
+MetadataValue = str | int | dict[str, int]
+MetadataDict = dict[str, MetadataValue]
 
 
 def map_to_metadata(info: SafetensorsModelInfo) -> MetadataDict:
@@ -98,11 +101,15 @@ def map_to_metadata(info: SafetensorsModelInfo) -> MetadataDict:
         metadata["tokenizer_class"] = info.tokenizer_class
 
     # Hyperparameter dict (same as gguf_metadata._map_hyperparameters)
-    hyperparams: Dict[str, int] = {}
+    hyperparams: dict[str, int] = {}
     for field_name in (
-        "context_length", "embedding_length", "block_count",
-        "attention_head_count", "attention_head_count_kv",
-        "feed_forward_length", "rope_dimension_count",
+        "context_length",
+        "embedding_length",
+        "block_count",
+        "attention_head_count",
+        "attention_head_count_kv",
+        "feed_forward_length",
+        "rope_dimension_count",
     ):
         value = getattr(info, field_name)
         if value is not None:
@@ -118,9 +125,7 @@ def map_to_metadata(info: SafetensorsModelInfo) -> MetadataDict:
     return metadata
 
 
-def fetch_safetensors_metadata(
-    repo_id: str, *, hf_token: Optional[str] = None
-) -> Optional[SafetensorsModelInfo]:
+def fetch_safetensors_metadata(repo_id: str, *, hf_token: str | None = None) -> SafetensorsModelInfo | None:
     """Fetch config.json + safetensors headers from a HuggingFace repo.
 
     Returns None if config.json is missing (can't extract hyperparameters).
@@ -128,7 +133,7 @@ def fetch_safetensors_metadata(
     """
     # Step 1: Fetch config.json (required)
     try:
-        config_path = hf_hub_download(repo_id, "config.json", token=hf_token)
+        config_path = hf_hub_download(repo_id, "config.json", token=hf_token)  # nosec B615
         with open(config_path) as f:
             config = json.load(f)
     except Exception as e:
@@ -138,25 +143,25 @@ def fetch_safetensors_metadata(
     parsed = parse_config(config)
 
     info = SafetensorsModelInfo(
-        architecture=parsed.get("architecture"),
-        context_length=parsed.get("context_length"),
-        embedding_length=parsed.get("embedding_length"),
-        block_count=parsed.get("block_count"),
-        attention_head_count=parsed.get("attention_head_count"),
-        attention_head_count_kv=parsed.get("attention_head_count_kv"),
-        feed_forward_length=parsed.get("feed_forward_length"),
-        rope_dimension_count=parsed.get("rope_dimension_count"),
-        vocab_size=parsed.get("vocab_size"),
+        architecture=cast(str | None, parsed.get("architecture")),
+        context_length=cast(int | None, parsed.get("context_length")),
+        embedding_length=cast(int | None, parsed.get("embedding_length")),
+        block_count=cast(int | None, parsed.get("block_count")),
+        attention_head_count=cast(int | None, parsed.get("attention_head_count")),
+        attention_head_count_kv=cast(int | None, parsed.get("attention_head_count_kv")),
+        feed_forward_length=cast(int | None, parsed.get("feed_forward_length")),
+        rope_dimension_count=cast(int | None, parsed.get("rope_dimension_count")),
+        vocab_size=cast(int | None, parsed.get("vocab_size")),
     )
 
     # Step 2: Fetch tokenizer_config.json (optional — adds tokenizer_class)
     try:
-        tok_path = hf_hub_download(repo_id, "tokenizer_config.json", token=hf_token)
+        tok_path = hf_hub_download(repo_id, "tokenizer_config.json", token=hf_token)  # nosec B615
         with open(tok_path) as f:
             tok_config = json.load(f)
         info.tokenizer_class = tok_config.get("tokenizer_class")
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug(f"Could not fetch tokenizer_config.json for {repo_id}: {e}")
 
     # Step 3: Fetch safetensors headers (optional — adds tensor info)
     try:

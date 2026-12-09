@@ -7,11 +7,10 @@ validate CycloneDX output, or prove AIBOM correctness.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import subprocess
 import sys
 from dataclasses import dataclass
-
+from pathlib import Path
 
 FORBIDDEN_DOC_PREFIXES = (
     "docs/analysis/",
@@ -41,26 +40,18 @@ DEPENDENCY_FILES = {
     "setup.cfg",
 }
 
-SOURCE_PREFIXES = (
-    "src/",
-)
+SOURCE_PREFIXES = ("src/",)
 
-TEST_PREFIXES = (
-    "tests/",
-)
+TEST_PREFIXES = ("tests/",)
 
 ALLOWED_GUARDRAIL_TEST_FILES = {
     "tests/test_clean_state.py",
     "tests/test_regression_runner.py",
 }
 
-WORKSET_PREFIXES = (
-    ".ai-workset/",
-)
+WORKSET_PREFIXES = (".ai-workset/",)
 
-PYTEST_CACHE_PREFIXES = (
-    "pytest-cache-files-",
-)
+PYTEST_CACHE_PREFIXES = ("pytest-cache-files-",)
 
 GENERATED_OR_SYNTHETIC_MARKERS = (
     "current-output-samples/",
@@ -126,11 +117,7 @@ def unstaged_or_untracked_paths() -> list[str]:
 
 
 def root_pytest_cache_dirs() -> list[str]:
-    return [
-        path.name
-        for path in Path.cwd().iterdir()
-        if path.is_dir() and path.name.startswith(PYTEST_CACHE_PREFIXES)
-    ]
+    return [path.name for path in Path.cwd().iterdir() if path.is_dir() and path.name.startswith(PYTEST_CACHE_PREFIXES)]
 
 
 def is_generated_or_synthetic(path: str) -> bool:
@@ -194,7 +181,9 @@ def collect_findings(
             findings.append(Finding(normalized, "staged source file is outside Phase A guardrail scope"))
 
         if normalized in PHASE_1_LOCAL_FILES and not allow_future_mode_files:
-            findings.append(Finding(normalized, "staged local Phase 1 implementation-shaped file requires explicit review"))
+            findings.append(
+                Finding(normalized, "staged local Phase 1 implementation-shaped file requires explicit review")
+            )
 
         if is_test(normalized) and not is_allowed_guardrail_test(normalized) and not allow_future_mode_files:
             findings.append(Finding(normalized, "staged test file is outside Phase A guardrail scope"))
@@ -218,16 +207,25 @@ def collect_warnings(paths: list[str]) -> list[Finding]:
         normalized = normalize_path(path)
 
         if any(normalized.startswith(prefix) for prefix in FORBIDDEN_DOC_PREFIXES):
-            warnings.append(Finding(normalized, "local analysis/design/reference/requirements material needs human review before staging"))
+            warnings.append(
+                Finding(
+                    normalized,
+                    "local analysis/design/reference/requirements material needs human review before staging",
+                )
+            )
 
         if is_generated_or_synthetic(normalized):
-            warnings.append(Finding(normalized, "generated or synthetic sample material needs human review before staging"))
+            warnings.append(
+                Finding(normalized, "generated or synthetic sample material needs human review before staging")
+            )
 
         if normalized in DEPENDENCY_FILES:
             warnings.append(Finding(normalized, "dependency file needs human review before staging"))
 
         if normalized in PHASE_1_LOCAL_FILES:
-            warnings.append(Finding(normalized, "local Phase 1 implementation-shaped file needs human review before staging"))
+            warnings.append(
+                Finding(normalized, "local Phase 1 implementation-shaped file needs human review before staging")
+            )
 
         if is_source(normalized):
             warnings.append(Finding(normalized, "source file change needs human review before staging"))
@@ -236,7 +234,9 @@ def collect_warnings(paths: list[str]) -> list[Finding]:
             warnings.append(Finding(normalized, "workset artifact needs human review before staging"))
 
         if is_pytest_cache_files(normalized):
-            warnings.append(Finding(normalized, "pytest cache temp directory should be cleaned or ignored before cleanup fixes"))
+            warnings.append(
+                Finding(normalized, "pytest cache temp directory should be cleaned or ignored before cleanup fixes")
+            )
 
     return warnings
 
@@ -265,7 +265,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--allow-future-mode-files",
         action="store_true",
-        help="Allow staged tests, README, workset artifacts, and local investigation files after explicit future-mode review.",
+        help=(
+            "Allow staged tests, README, workset artifacts, and local investigation files "
+            "after explicit future-mode review."
+        ),
     )
     return parser.parse_args(argv)
 

@@ -1,25 +1,21 @@
 from __future__ import annotations
 
-import os, sys
+import os
+import sys
+import tempfile
+import tomllib
 from pathlib import Path
 
 sys.version_info >= (3, 8) or sys.exit("Python 3.8 or higher is required for this project.")
 
-if sys.version_info < (3, 11):
-    import tomli as tomllib
-else:
-    import tomllib
-
-
-
-
 
 # Base Directory Setup
 BASE_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = os.getenv("AIBOM_OUTPUT_DIR") or "/tmp/aibom_output"
+OUTPUT_DIR = os.getenv("AIBOM_OUTPUT_DIR") or os.path.join(tempfile.gettempdir(), "aibom_output")
 # Ensure absolute path for security
 if not os.path.isabs(OUTPUT_DIR):
     OUTPUT_DIR = os.path.abspath(OUTPUT_DIR)
+
 
 def get_project_metadata() -> tuple[str, str]:
     try:
@@ -29,6 +25,7 @@ def get_project_metadata() -> tuple[str, str]:
         return data["project"]["name"], data["project"]["version"]
     except Exception:
         return "owasp-aibom-generator", "1.0.2"
+
 
 AIBOM_GEN_NAME, AIBOM_GEN_VERSION = get_project_metadata()
 

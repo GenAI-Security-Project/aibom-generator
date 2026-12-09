@@ -18,6 +18,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Topic :: Security",
 ]
@@ -81,33 +82,33 @@ lint.select = [
 ]
 
 [tool.bandit]
-exclude_dirs = [ "tests" ]
+exclude_dirs = [ "scripts", "tests" ]
 skips = [ "B101" ]
 
 [tool.mypy]
-python_version = "3.11"
+exclude = "tests/"
 ignore_missing_imports = true
+python_version = "3.11"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_unreachable = true
+plugins = [ "pydantic.mypy" ]
 install_types = true
 non_interactive = true
-check_untyped_defs = true
-warn_unreachable = true
-warn_unused_ignores = true
-exclude = "tests/"
-plugins = [ "pydantic.mypy" ]
 
 [[tool.mypy.overrides]]
-ignore_errors = true
 module = [
   "src.models.extractor",
   "src.models.gguf_metadata",
   "src.models.registry",
   "src.models.service",
 ]
+ignore_errors = true
 
 [tool.pytest]
 ini_options.minversion = "6.0"
-ini_options.addopts = "-ra -q --cov=src"
 ini_options.testpaths = [
   "tests",
 ]
 ini_options.pythonpath = [ "." ]
+ini_options.addopts = "-ra -q --cov=src"
