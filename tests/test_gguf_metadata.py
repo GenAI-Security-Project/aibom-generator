@@ -10,6 +10,7 @@ import unittest
 from src.models.gguf_metadata import (
     GGUF_MAGIC,
     GGUFModelInfo,
+    GGUFParseError,
     BufferUnderrunError,
     InvalidMagicError,
     parse_gguf_metadata,
@@ -101,6 +102,29 @@ class TestParseGGUFMetadata(unittest.TestCase):
 
         self.assertIsNotNone(context.exception.required_bytes)
         self.assertGreater(context.exception.required_bytes, 8)
+
+    def test_parse_invalid_utf8_string_raises_gguf_parse_error(self):
+        # A GGUF whose metadata string value holds non-UTF-8 bytes. Every other
+        # malformed-input path raises GGUFParseError, so this one should too,
+        # rather than leaking a raw UnicodeDecodeError to the caller.
+        def gguf_string(raw):
+            return struct.pack("<Q", len(raw)) + raw
+
+        string_value_type = 8  # GGUFValueType.STRING
+        data = (
+            struct.pack("<I", GGUF_MAGIC)
+            + struct.pack("<I", 3)   # version
+            + struct.pack("<Q", 0)   # tensor_count
+            + struct.pack("<Q", 1)   # kv_count
+            + gguf_string(b"general.name")
+            + struct.pack("<I", string_value_type)
+            + gguf_string(b"\xff\xfe\xfa not utf-8")
+        )
+
+        with self.assertRaises(GGUFParseError) as context:
+            parse_gguf_metadata(data)
+
+        self.assertIn("utf-8", str(context.exception).lower())
 
 
 class TestExtractModelInfo(unittest.TestCase):
