@@ -189,7 +189,12 @@ class _ByteReader:
         if length > 10_000_000:
             raise GGUFParseError(f"string length {length} exceeds sanity limit")
         raw = self.read(length)
-        return raw.tobytes().decode("utf-8")
+        try:
+            return raw.tobytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise GGUFParseError(
+                f"invalid UTF-8 in GGUF string at offset {self._offset - length}: {exc}"
+            ) from exc
 
 
 def _read_value(reader: _ByteReader, value_type: int) -> Any:
